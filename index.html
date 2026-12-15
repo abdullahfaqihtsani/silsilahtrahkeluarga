@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peta Silsilah & Jejaring Historis Lengkap</title>
+  <style>
+    :root {
+      --bg-main: #090812;
+      --bg-panel: #120f24;
+      --bg-card: #191533;
+      --bg-card-hover: #241e4a;
+      --border: #2f265c;
+      --text-main: #f3f0ff;
+      --text-muted: #a79fca;
+      --accent: #8b5cf6;
+      --accent-soft: rgba(139, 92, 246, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 11px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    .title-wrap h1 { font-size: 15.5px; font-weight: 700; color: #fff; }
+    .title-wrap p { font-size: 11.5px; color: var(--text-muted); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    select, input[type="text"], button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    input[type="text"] { cursor: text; width: 170px; }
+    select:hover, input[type="text"]:hover, button:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #f3e8ff;
+      font-weight: 600;
+    }
+
+    .main-container {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .view-diagram {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .canvas-area {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(rgba(139, 92, 246, 0.15) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .canvas-area:active { cursor: grabbing; }
+
+    #scene {
+      position: relative;
+      transform-origin: 0 0;
+      width: 2450px;
+      height: 1750px;
+    }
+
+    svg#edges-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .node {
+      position: absolute;
+      width: 215px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.2s ease;
+    }
+
+    .node:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .node.selected {
+      border-color: #e9d5ff;
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.55), 0 10px 22px rgba(0, 0, 0, 0.65);
+      background: #251d4e;
+    }
+    .node.dimmed { opacity: 0.2; }
+    .node.hidden { display: none; }
+
+    .node-badge { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .node-name { font-size: 12px; font-weight: 700; color: #fff; margin-top: 2px; line-height: 1.25; }
+    .node-era { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .detail-panel {
+      width: 340px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .detail-panel h2 { font-size: 15.5px; color: #fff; }
+    .detail-meta { font-size: 12px; color: #c084fc; font-weight: 600; }
+    .detail-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 12.2px;
+      line-height: 1.5;
+    }
+    .detail-box strong {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+    }
+
+    .view-table {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+      background: var(--bg-main);
+    }
+    .view-table.active { display: block; }
+    .view-diagram.hidden { display: none; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-card);
+      color: #e9d5ff;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+    tr:hover td { background: rgba(139, 92, 246, 0.08); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>Peta Silsilah & Jejaring Historis Lengkap</h1>
+      <p>Pancer Tengen & Kiwa • Ratu Shima • Siliwangi • Syekh Quro & Nurjati • Sunan Gunung Jati & Wali Songo • Joko Tingkir • Tawang Alun I</p>
+    </div>
+    <div class="controls">
+      <button id="tabDiagramBtn" class="active">Tampilan Bagan</button>
+      <button id="tabTableBtn">Tampilan Tabel</button>
+      <select id="categoryFilter">
+        <option value="all">Semua Jalur</option>
+        <option value="Kenabian">Kenabian & Wali</option>
+        <option value="Pewayangan">Pewayangan</option>
+        <option value="Akar Dinasti Kuno">Akar Dinasti Kuno</option>
+        <option value="Poros Barat">Poros Barat</option>
+        <option value="Poros Tengah">Poros Tengah</option>
+        <option value="Poros Timur">Poros Timur</option>
+        <option value="Simpul Budaya">Simpul Budaya</option>
+      </select>
+      <input type="text" id="searchInput" placeholder="Cari tokoh / relasi..." />
+      <button id="toggleSanadBtn" class="active">Jalur Sanad: ON</button>
+      <button id="resetViewBtn">Reset</button>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <div class="view-diagram" id="diagramView">
+      <div class="canvas-area" id="canvasArea">
+        <div id="scene">
+          <svg id="edges-layer"></svg>
+          <div id="nodes-layer"></div>
+        </div>
+      </div>
+      <aside class="detail-panel" id="detailPanel"></aside>
+    </div>
+
+    <div class="view-table" id="tableView">
+      <table>
+        <thead>
+          <tr>
+            <th>Tokoh</th>
+            <th>Kategori</th>
+            <th>Tahun / Era</th>
+            <th>Hubungan Keluarga & Nasab</th>
+            <th>Jalur Keilmuan, Politik & Tradisi</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const CAT_COLOR = {
+      "Kenabian": "#c084fc",
+      "Pewayangan": "#f59e0b",
+      "Akar Dinasti Kuno": "#38bdf8",
+      "Poros Barat": "#34d399",
+      "Poros Tengah": "#f472b6",
+      "Poros Timur": "#fb923c",
+      "Simpul Budaya": "#94a3b8"
+    };
+
+    const NODES = [
+      { id: "adam", name: "Nabi Adam AS & Siti Hawa", era: "Era Purba", cat: "Kenabian", x: 1060, y: 30,
+        role: "Leluhur awal umat manusia dalam tradisi Islam dan babad.",
+        family: "Pangkal Pancer Tengen (kenabian) dan Pancer Kiwa (tradisi babad Jawa).",
+        scholar: "Titik awal garis kenabian dan hikmah." },
+      { id: "nuh_ibrahim", name: "Nabi Nuh AS & Ibrahim AS", era: "Era Kenabian", cat: "Kenabian", x: 1360, y: 140,
+        role: "Nabi-nabi besar jalur Pancer Tengen yang menurunkan Bani Israil dan Bani Ismail.",
+        family: "Nabi Ibrahim AS menurunkan Nabi Ismail AS (leluhur Arab/Quraisy).",
+        scholar: "Fondasi tauhid dan risalah kenabian." },
+      { id: "muhammad", name: "Nabi Muhammad SAW", era: "570 – 632 M", cat: "Kenabian", x: 1480, y: 260,
+        role: "Rasul penutup dalam Islam; pangkal nasab Ahlul Bait.",
+        family: "Ayah Sayyidah Fatimah az-Zahra (istri Ali bin Abi Thalib) dan kakek Sayyidina Husain.",
+        scholar: "Sumber utama sanad Islam dan dakwah para wali." },
+      { id: "ahlul_bait", name: "Sayyidina Husain & Azmatkhan", era: "Abad ke-7 – 14 M", cat: "Kenabian", x: 1480, y: 380,
+        role: "Jalur nasab Ahlul Bait hingga Syekh Jumadil Kubro dan perintis dakwah Nusantara.",
+        family: "Keturunan Sayyidina Husain bin Ali & Fatimah az-Zahra.",
+        scholar: "Menyambungkan tradisi keilmuan Islam ke pesisir Nusantara." },
+      { id: "syarif_abdullah", name: "Syarif Abdullah Umdatuddin", era: "Abad ke-15 M", cat: "Kenabian", x: 1220, y: 980,
+        role: "Tokoh berdarah Ahlul Bait / Azmatkhan di jalur Cirebon.",
+        family: "Suami Nyai Rara Santang (putri Prabu Siliwangi) dan ayah Sunan Gunung Jati.",
+        scholar: "Penghubung silsilah keilmuan dan nasab Cirebon–Timur Tengah." },
+      { id: "syits", name: "Nabi Syits AS (Sayid Anwas)", era: "Era Purba", cat: "Pewayangan", x: 740, y: 140,
+        role: "Putra Nabi Adam AS sebagai pangkal Pancer Kiwa dalam Serat Pustakaraja.",
+        family: "Anak Nabi Adam AS; menurunkan garis tokoh dalam babad pewayangan.",
+        scholar: "Simbol pewarisan ajaran luhur dalam tradisi sastra keraton." },
+      { id: "batara_guru", name: "Sanghyang Tunggal & Batara Guru", era: "Era Mitologi", cat: "Pewayangan", x: 740, y: 250,
+        role: "Puncak kayangan dalam pakem pewayangan Jawa.",
+        family: "Keturunan Nabi Syits AS dalam konstruksi Serat Pustakaraja Purwa.",
+        scholar: "Sumber pakem lakon dan simbolisme kesatria Jawa." },
+      { id: "kumbakarna", name: "Kumbakarna", era: "Epos Ramayana", cat: "Pewayangan", x: 320, y: 370,
+        role: "Kesatria Alengka, adik Rahwana, simbol pembelaan tanah air.",
+        family: "Adik kandung Rahwana (era Ramayana, lebih awal dari Mahabharata).",
+        scholar: "Arketipe kesatria berbakti pada negeri meski beda kubu." },
+      { id: "pandu_kunti", name: "Prabu Pandu & Dewi Kunti", era: "Epos Mahabharata", cat: "Pewayangan", x: 740, y: 370,
+        role: "Raja Astina dan permaisuri yang menurunkan para Pandawa.",
+        family: "Orang tua Pandawa; Kunti juga ibu kandung Karna sebelum menikah.",
+        scholar: "Poros kisah Mahabharata dan Bharatayuddha." },
+      { id: "karna", name: "Adipati Karna (Suryaputra)", era: "Bharatayuddha", cat: "Pewayangan", x: 530, y: 490,
+        role: "Kesatria agung di pihak Kurawa yang teguh memegang janji setia.",
+        family: "Kakak seibu dari Yudistira, Bima, dan Arjuna (anak Dewi Kunti).",
+        scholar: "Simbol kesetiaan pada budi dan kehormatan kesatria." },
+      { id: "arjuna", name: "Raden Arjuna (Janaka)", era: "Bharatayuddha", cat: "Pewayangan", x: 740, y: 490,
+        role: "Kesatria Madukara, putra ke-3 Pandu & Kunti; leluhur raja-raja Jawa dalam babad.",
+        family: "Kakak kandung Nakula & Sadewa; ayah Raden Abimanyu.",
+        scholar: "Simbol tapa brata, ketajaman batin, dan ilmu keprajuritan." },
+      { id: "nakula_sadewa", name: "Nakula & Sadewa", era: "Bharatayuddha", cat: "Pewayangan", x: 960, y: 490,
+        role: "Si kembar bungsu Pandawa (putra Pandu & Dewi Madrim).",
+        family: "Adik kandung Raden Arjuna.",
+        scholar: "Dikenal dalam tradisi sebagai ahli pengobatan dan kebijaksanaan." },
+      { id: "setyaki", name: "Raden Setyaki (Satyaki)", era: "Bharatayuddha", cat: "Pewayangan", x: 320, y: 490,
+        role: "Kesatria trah Wresni/Yadu, sahabat dan sekutu utama Pandawa.",
+        family: "Kerabat dekat Prabu Kresna dan sekutu setia Raden Arjuna.",
+        scholar: "Teladan kesetiaan prajurit dan keteguhan berpihak pada kebenaran." },
+      { id: "parikesit", name: "Prabu Parikesit", era: "Pasca-Bharatayuddha", cat: "Pewayangan", x: 740, y: 605,
+        role: "Raja Astina penerus trah Bharata.",
+        family: "Putra Abimanyu & Dewi Utari; cucu Raden Arjuna.",
+        scholar: "Penjaga kelangsungan wahyu raja pasca-perang besar." },
+      { id: "jayabaya", name: "Prabu Jayabaya", era: "Abad ke-12 M", cat: "Pewayangan", x: 740, y: 715,
+        role: "Raja Kediri / Mamenang yang masyhur dengan ramalan/jangka Jawa.",
+        family: "Keturunan Parikesit melalui Yudayana & Gendrayana dalam babad.",
+        scholar: "Simbol kearifan ramalan zaman dan kesinambungan dinasti Jawa." },
+      { id: "shima", name: "Ratu Shima & Kartikeyasingha", era: "674 – 695 M", cat: "Akar Dinasti Kuno", x: 740, y: 830,
+        role: "Penguasa Kerajaan Kalingga di pesisir utara Jawa Tengah.",
+        family: "Menikah dengan Kartikeyasingha; ibu Parwati dan Narayana.",
+        scholar: "Simbol ketegasan hukum, keadilan, dan pemerintahan awal Jawa." },
+      { id: "parwati_sannaha", name: "Parwati & Sannaha", era: "Akhir Abad ke-7 – Awal ke-8 M", cat: "Akar Dinasti Kuno", x: 740, y: 945,
+        role: "Penghubung Kalingga dengan Kerajaan Galuh di Jawa Barat.",
+        family: "Parwati anak Ratu Shima (istri Mandiminyak); Sannaha anak Parwati (istri Bratasenawa).",
+        scholar: "Menyatukan jaringan keraton Galuh dan Kalingga." },
+      { id: "sanjaya", name: "Raja Sanjaya", era: "717 – 746 M", cat: "Akar Dinasti Kuno", x: 740, y: 1060,
+        role: "Pendiri Kerajaan Medang (Mataram Kuno, Prasasti Canggal 732 M).",
+        family: "Anak Sannaha & Bratasenawa (cicit Ratu Shima); ayah Tamperan & Rakai Panangkaran.",
+        scholar: "Titik pemecahan cabang dinasti barat (Sunda-Galuh) dan timur (Mataram)." },
+      { id: "syekh_quro", name: "Syekh Quro (Qurotul 'Ain)", era: "Awal Abad ke-15 M", cat: "Poros Barat", x: 120, y: 980,
+        role: "Ulama perintis pesantren dan pengajaran Al-Qur'an di Karawang.",
+        family: "Bukan nasab darah langsung ke raja; terhubung lewat murid yang menjadi permaisuri.",
+        scholar: "Guru agama Nyi Subang Larang; membuka pintu dakwah Islam di Pajajaran." },
+      { id: "subang_larang", name: "Nyi Subang Larang", era: "Abad ke-15 M", cat: "Poros Barat", x: 120, y: 1100,
+        role: "Putri Ki Gedeng Tapa yang menjadi istri Prabu Siliwangi.",
+        family: "Istri Prabu Siliwangi; ibu Walangsungsang, Nyai Rara Santang, dan Kian Santang.",
+        scholar: "Murid Syekh Quro; pembawa tradisi keislaman ke keluarga inti Pajajaran." },
+      { id: "siliwangi", name: "Prabu Siliwangi", era: "1482 – 1521 M", cat: "Poros Barat", x: 360, y: 1100,
+        role: "Sri Baduga Maharaja, raja Sunda-Galuh / Pajajaran (keturunan Tamperan).",
+        family: "Suami Nyi Subang Larang; ayah Rara Santang; kakek Sunan Gunung Jati.",
+        scholar: "Raja Pajajaran yang memberi ruang bagi perkembangan Islam." },
+      { id: "walangsungsang", name: "Walangsungsang & Kian Santang", era: "Abad ke-15 M", cat: "Poros Barat", x: 120, y: 1230,
+        role: "Putra-putra Prabu Siliwangi & Nyi Subang Larang yang mendalami Islam.",
+        family: "Kakak dan adik kandung Nyai Rara Santang.",
+        scholar: "Murid Syekh Quro dan Syekh Nurjati; perintis Cirebon & dakwah Sunda." },
+      { id: "rara_santang", name: "Nyai Rara Santang", era: "Lahir ±1426 M", cat: "Poros Barat", x: 360, y: 1230,
+        role: "Putri Prabu Siliwangi & Nyi Subang Larang yang menunaikan ibadah haji.",
+        family: "Istri Syarif Abdullah Umdatuddin; ibu Sunan Gunung Jati.",
+        scholar: "Murid Syekh Nurjati; menyatukan trah Pajajaran dengan keluarga Ahlul Bait." },
+      { id: "syekh_nurjati", name: "Syekh Nurjati (Datuk Kahfi)", era: "Abad ke-15 M", cat: "Poros Barat", x: 600, y: 1230,
+        role: "Ulama besar dan guru agama di Bukit Amparan Jati, Cirebon.",
+        family: "Berperan sebagai guru spiritual bagi Sunan Gunung Jati dan keluarga Cirebon.",
+        scholar: "Guru utama Sunan Gunung Jati dan Walangsungsang di jalur pesantren Cirebon." },
+      { id: "gunung_jati", name: "Sunan Gunung Jati", era: "1479/1482 – 1568 M", cat: "Poros Barat", x: 360, y: 1365,
+        role: "Syarif Hidayatullah, Sultan Cirebon dan salah satu anggota Wali Songo.",
+        family: "Anak Rara Santang & Syarif Abdullah; cucu Prabu Siliwangi; ayah Maulana Hasanuddin.",
+        scholar: "Murid Syekh Nurjati; bersinergi dengan Wali Songo dan Kesultanan Demak." },
+      { id: "wali_songo", name: "Dewan Wali Songo & Demak", era: "Abad ke-15 – 16 M", cat: "Kenabian", x: 600, y: 1365,
+        role: "Jaringan wali penyebar Islam (termasuk Sunan Ampel, Sunan Kalijaga, Raden Patah).",
+        family: "Berikatan kekerabatan dan pernikahan antarkeluarga kesultanan pesisir.",
+        scholar: "Pusat koordinasi dakwah Islam, pesantren, dan tata negara Islam di Jawa." },
+      { id: "hasanuddin", name: "Maulana Hasanuddin", era: "1552 – 1570 M", cat: "Poros Barat", x: 360, y: 1495,
+        role: "Sultan Banten I yang memperluas syiar Islam ke wilayah Banten dan Lampung.",
+        family: "Anak Sunan Gunung Jati; suami Ratu Nyawa (putri Raden Patah dari Demak).",
+        scholar: "Meneruskan dakwah ayahnya di Banten dengan dukungan Cirebon–Demak." },
+      { id: "panangkaran", name: "Rakai Panangkaran & Isyana", era: "746 – 1042 M", cat: "Poros Tengah", x: 960, y: 1180,
+        role: "Penerus Mataram Kuno ke Mpu Sindok (Wangsa Isyana) & Airlangga.",
+        family: "Rakai Panangkaran adalah anak Raja Sanjaya (saudara Tamperan Barmawijaya).",
+        scholar: "Melanjutkan tradisi sastra, keagamaan, dan pemerintahan Jawa Tengah–Timur." },
+      { id: "arya_wiraraja", name: "Arya Wiraraja", era: "Akhir Abad ke-13 M", cat: "Poros Tengah", x: 1190, y: 1180,
+        role: "Adipati Sumenep & penguasa Lamajang/Lumajang; penopang berdirinya Majapahit.",
+        family: "Sekutu politik utama Raden Wijaya dalam merintis Majapahit (1293 M).",
+        scholar: "Ahli strategi kenegaraan dan persekutuan politik Jawa Timur." },
+      { id: "majapahit_awal", name: "Raden Wijaya & Hayam Wuruk", era: "1293 – 1389 M", cat: "Poros Tengah", x: 960, y: 1300,
+        role: "Pendiri Majapahit (1293 M) dan raja puncak kejayaan Majapahit (1350–1389 M).",
+        family: "Hayam Wuruk memiliki keturunan jalur pusat dan Bhre Wirabhumi/Minak Jinggo di timur.",
+        scholar: "Puncak peradaban keraton, sastra, dan pemerintahan Majapahit." },
+      { id: "brawijaya_v", name: "Prabu Brawijaya V", era: "1468 – 1478 M", cat: "Poros Tengah", x: 960, y: 1420,
+        role: "Raja Majapahit akhir yang menurunkan banyak tokoh penting di Jawa.",
+        family: "Ayah Raden Patah, Ratu Pembayun, Raden Bondan Kejawan, dan Lembu Miruda.",
+        scholar: "Simpul trah keraton yang menurun ke Demak, Pengging/Pajang, Mataram, dan Timur." },
+      { id: "demak_pajang", name: "Demak, Pengging & Joko Tingkir", era: "1478 – 1582 M", cat: "Poros Tengah", x: 960, y: 1550,
+        role: "Joko Tingkir (Sultan Hadiwijaya) menjadi Sultan Pajang setelah era Demak.",
+        family: "Joko Tingkir anak Ki Ageng Pengging (cucu Brawijaya V via Pembayun); menantu Trenggana.",
+        scholar: "Menimba laku keilmuan/kebatinan di lingkungan Ki Ageng Selo & Sunan Kalijaga." },
+      { id: "mataram_islam", name: "Panembahan Senopati & Mataram", era: "1586 – 1645 M", cat: "Poros Tengah", x: 720, y: 1550,
+        role: "Pendiri Mataram Islam hingga Sultan Agung yang menyatukan trah-trah Jawa.",
+        family: "Anak angkat Joko Tingkir (jalur Bondan Kejawan); terhubung dengan Cirebon & Banten.",
+        scholar: "Memadukan tradisi kejawen-Mataram dengan pengaruh Islam pesisir." },
+      { id: "minak_jinggo", name: "Minak Jinggo (Bhre Wirabhumi)", era: "Wafat 1406 M", cat: "Poros Timur", x: 1430, y: 1180,
+        role: "Penguasa Blambangan (Kedaton Wetan) pada masa Majapahit.",
+        family: "Anak Prabu Hayam Wuruk dari selir; saudara tiri seayah Kusumawardhani.",
+        scholar: "Pelopor tradisi gelar kebangsawanan 'Minak' di ujung timur Jawa." },
+      { id: "lembu_miruda", name: "Lembu Miruda & Menak Pentor", era: "Akhir Abad ke-15 – Awal ke-16 M", cat: "Poros Timur", x: 1430, y: 1320,
+        role: "Jalur keturunan Brawijaya V ke timur dan penguasa/adipati di Lumajang.",
+        family: "Lembu Miruda anak Brawijaya V ke timur; menyatu dengan trah Blambangan hingga Menak Pentor.",
+        scholar: "Menjaga kesinambungan kebangsawanan Majapahit Timur di Lumajang–Blambangan." },
+      { id: "tawang_alun", name: "Bedande Sakte Bhreau Arih (Tawang Alun I)", era: "Lahir 1574 M (Lumajang)", cat: "Poros Timur", x: 1430, y: 1470,
+        role: "Raja Blambangan (Raden Sin Arih), lahir di Lumajang pada 1574 M.",
+        family: "Cucu/cicit trah Menak Pentor & kebangsawanan Lumajang–Blambangan.",
+        scholar: "Leluhur raja-raja Blambangan berikutnya (hingga Tawang Alun II)." },
+      { id: "empu_ranubaya", name: "Empu Ranubaya", era: "Transisi Majapahit–Pajang", cat: "Simpul Budaya", x: 1200, y: 1550,
+        role: "Empu pembuat keris pusaka dalam tradisi babad Jawa.",
+        family: "Bukan garis nasab darah langsung ke Joko Tingkir maupun Prabu Siliwangi.",
+        scholar: "Simpul keahlian menempa pusaka dan legitimasi simbolik kekuasaan Jawa." },
+      { id: "joyoseno", name: "Joyoseno", era: "Tradisi Babad Lokal", cat: "Simpul Budaya", x: 1430, y: 1610,
+        role: "Tokoh silsilah/babad lokal Jawa di luar garis prasasti raja utama.",
+        family: "Simpul catatan genealogis/babad tradisi lokal.",
+        scholar: "Melengkapi catatan tradisi lisan/babad setempat." }
+    ];
+
+    const EDGES = [
+      { from: "adam", to: "nuh_ibrahim", type: "nasab" }, { from: "nuh_ibrahim", to: "muhammad", type: "nasab" },
+      { from: "muhammad", to: "ahlul_bait", type: "nasab" }, { from: "ahlul_bait", to: "syarif_abdullah", type: "nasab" },
+      { from: "adam", to: "syits", type: "nasab" }, { from: "syits", to: "batara_guru", type: "sanad" },
+      { from: "batara_guru", to: "kumbakarna", type: "sanad" }, { from: "batara_guru", to: "pandu_kunti", type: "sanad" },
+      { from: "pandu_kunti", to: "karna", type: "nasab" }, { from: "pandu_kunti", to: "arjuna", type: "nasab" },
+      { from: "pandu_kunti", to: "nakula_sadewa", type: "nasab" }, { from: "setyaki", to: "arjuna", type: "sanad" },
+      { from: "arjuna", to: "parikesit", type: "nasab" }, { from: "parikesit", to: "jayabaya", type: "nasab" },
+      { from: "jayabaya", to: "shima", type: "nasab" }, { from: "shima", to: "parwati_sannaha", type: "nasab" },
+      { from: "parwati_sannaha", to: "sanjaya", type: "nasab" }, { from: "sanjaya", to: "siliwangi", type: "nasab" },
+      { from: "syekh_quro", to: "subang_larang", type: "sanad" }, { from: "subang_larang", to: "siliwangi", type: "nasab" },
+      { from: "siliwangi", to: "walangsungsang", type: "nasab" }, { from: "subang_larang", to: "walangsungsang", type: "nasab" },
+      { from: "siliwangi", to: "rara_santang", type: "nasab" }, { from: "subang_larang", to: "rara_santang", type: "nasab" },
+      { from: "syekh_quro", to: "walangsungsang", type: "sanad" }, { from: "syekh_nurjati", to: "walangsungsang", type: "sanad" },
+      { from: "syekh_nurjati", to: "rara_santang", type: "sanad" }, { from: "rara_santang", to: "gunung_jati", type: "nasab" },
+      { from: "syarif_abdullah", to: "gunung_jati", type: "nasab" }, { from: "syekh_nurjati", to: "gunung_jati", type: "sanad" },
+      { from: "gunung_jati", to: "wali_songo", type: "sanad" }, { from: "ahlul_bait", to: "wali_songo", type: "sanad" },
+      { from: "gunung_jati", to: "hasanuddin", type: "nasab" }, { from: "sanjaya", to: "panangkaran", type: "nasab" },
+      { from: "panangkaran", to: "majapahit_awal", type: "nasab" }, { from: "arya_wiraraja", to: "majapahit_awal", type: "sanad" },
+      { from: "majapahit_awal", to: "brawijaya_v", type: "nasab" }, { from: "brawijaya_v", to: "demak_pajang", type: "nasab" },
+      { from: "wali_songo", to: "demak_pajang", type: "sanad" }, { from: "hasanuddin", to: "demak_pajang", type: "nasab" },
+      { from: "demak_pajang", to: "mataram_islam", type: "nasab" }, { from: "hasanuddin", to: "mataram_islam", type: "nasab" },
+      { from: "majapahit_awal", to: "minak_jinggo", type: "nasab" }, { from: "brawijaya_v", to: "lembu_miruda", type: "nasab" },
+      { from: "minak_jinggo", to: "lembu_miruda", type: "nasab" }, { from: "lembu_miruda", to: "tawang_alun", type: "nasab" },
+      { from: "empu_ranubaya", to: "demak_pajang", type: "sanad" }, { from: "joyoseno", to: "tawang_alun", type: "sanad" }
+    ];
+
+    const nodesLayer = document.getElementById("nodes-layer");
+    const edgesLayer = document.getElementById("edges-layer");
+    const scene = document.getElementById("scene");
+    const canvasArea = document.getElementById("canvasArea");
+    const detailPanel = document.getElementById("detailPanel");
+    const tableBody = document.getElementById("tableBody");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const searchInput = document.getElementById("searchInput");
+    const toggleSanadBtn = document.getElementById("toggleSanadBtn");
+    const resetViewBtn = document.getElementById("resetViewBtn");
+    const tabDiagramBtn = document.getElementById("tabDiagramBtn");
+    const tabTableBtn = document.getElementById("tabTableBtn");
+    const diagramView = document.getElementById("diagramView");
+    const tableView = document.getElementById("tableView");
+
+    let showSanad = true;
+    let selectedId = "gunung_jati";
+    let zoom = 0.62;
+    let panX = 25;
+    let panY = 20;
+    const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+    function renderNodes() {
+      nodesLayer.innerHTML = "";
+      NODES.forEach(n => {
+        const el = document.createElement("div");
+        el.className = "node";
+        el.id = "node-" + n.id;
+        el.style.left = n.x + "px";
+        el.style.top = n.y + "px";
+        const color = CAT_COLOR[n.cat] || "#8b5cf6";
+        el.innerHTML = `
+          <div class="node-badge" style="color:${color}">${n.cat}</div>
+          <div class="node-name">${n.name}</div>
+          <div class="node-era">${n.era}</div>
+        `;
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectedId = n.id;
+          updateAll();
+        });
+        nodesLayer.appendChild(el);
+      });
+    }
+
+    function renderEdges() {
+      edgesLayer.innerHTML = "";
+      EDGES.forEach(e => {
+        if (e.type === "sanad" && !showSanad) return;
+        const a = nodeMap[e.from];
+        const b = nodeMap[e.to];
+        if (!a || !b) return;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", a.x + 107);
+        line.setAttribute("y1", a.y + 32);
+        line.setAttribute("x2", b.x + 107);
+        line.setAttribute("y2", b.y + 32);
+        line.setAttribute("stroke", e.type === "nasab" ? "#8b5cf6" : "#38bdf8");
+        line.setAttribute("stroke-width", "1.8");
+        if (e.type === "sanad") line.setAttribute("stroke-dasharray", "5,4");
+        line.dataset.from = e.from;
+        line.dataset.to = e.to;
+        edgesLayer.appendChild(line);
+      });
+    }
+
+    function renderDetail(n) {
+      if (!n) return;
+      detailPanel.innerHTML = `
+        <h2>${n.name}</h2>
+        <div class="detail-meta">${n.cat} • ${n.era}</div>
+        <div class="detail-box"><strong>Peran Historis / Tradisi</strong>${n.role}</div>
+        <div class="detail-box"><strong>Hubungan Keluarga & Nasab</strong>${n.family}</div>
+        <div class="detail-box"><strong>Jalur Keilmuan / Sanad & Relasi</strong>${n.scholar}</div>
+      `;
+    }
+
+    function renderTable(filteredNodes) {
+      tableBody.innerHTML = filteredNodes.map(n => `
+        <tr>
+          <td><strong>${n.name}</strong></td>
+          <td><span style="color:${CAT_COLOR[n.cat] || '#c084fc'};font-weight:700">${n.cat}</span></td>
+          <td>${n.era}</td>
+          <td>${n.family}</td>
+          <td>${n.scholar}</td>
+        </tr>
+      `).join("");
+    }
+
+    function updateAll() {
+      const cat = categoryFilter.value;
+      const q = searchInput.value.trim().toLowerCase();
+      const connected = new Set([selectedId]);
+
+      EDGES.forEach(e => {
+        if (e.type === "sanad" && !showSanad) return;
+        if (e.from === selectedId) connected.add(e.to);
+        if (e.to === selectedId) connected.add(e.from);
+      });
+
+      const visibleNodes = [];
+      NODES.forEach(n => {
+        const el = document.getElementById("node-" + n.id);
+        const matchCat = cat === "all" || n.cat === cat;
+        const matchQuery = !q ||
+          n.name.toLowerCase().includes(q) ||
+          n.role.toLowerCase().includes(q) ||
+          n.family.toLowerCase().includes(q) ||
+          n.scholar.toLowerCase().includes(q);
+        const isVisible = matchCat && matchQuery;
+        if (isVisible) visibleNodes.push(n);
+        el.classList.toggle("hidden", !isVisible);
+        el.classList.toggle("selected", n.id === selectedId);
+        el.classList.toggle("dimmed", selectedId && !connected.has(n.id));
+      });
+
+      edgesLayer.querySelectorAll("line").forEach(line => {
+        const activeEdge = line.dataset.from === selectedId || line.dataset.to === selectedId;
+        line.setAttribute("stroke-width", activeEdge ? "3" : "1.6");
+        line.setAttribute("opacity", activeEdge ? "1" : "0.24");
+      });
+
+      renderDetail(nodeMap[selectedId]);
+      renderTable(visibleNodes);
+    }
+
+    function applyTransform() {
+      scene.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    }
+
+    let isDragging = false, startX = 0, startY = 0;
+    canvasArea.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".node")) return;
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform();
+    });
+    window.addEventListener("mouseup", () => { isDragging = false; });
+    canvasArea.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoom = Math.min(1.6, Math.max(0.3, zoom + (e.deltaY < 0 ? 0.08 : -0.08)));
+      applyTransform();
+    }, { passive: false });
+
+    categoryFilter.addEventListener("change", updateAll);
+    searchInput.addEventListener("input", updateAll);
+    toggleSanadBtn.addEventListener("click", () => {
+      showSanad = !showSanad;
+      toggleSanadBtn.classList.toggle("active", showSanad);
+      toggleSanadBtn.textContent = `Jalur Sanad: ${showSanad ? "ON" : "OFF"}`;
+      renderEdges();
+      updateAll();
+    });
+
+    resetViewBtn.addEventListener("click", () => {
+      zoom = 0.62; panX = 25; panY = 20;
+      categoryFilter.value = "all"; searchInput.value = "";
+      applyTransform();
+      updateAll();
+    });
+
+    tabDiagramBtn.addEventListener("click", () => {
+      tabDiagramBtn.classList.add("active");
+      tabTableBtn.classList.remove("active");
+      diagramView.classList.remove("hidden");
+      tableView.classList.remove("active");
+    });
+
+    tabTableBtn.addEventListener("click", () => {
+      tabTableBtn.classList.add("active");
+      tabDiagramBtn.classList.remove("active");
+      diagramView.classList.add("hidden");
+      tableView.classList.add("active");
+    });
+
+    renderNodes();
+    renderEdges();
+    applyTransform();
+    updateAll();
+  </script>
+</body>
+</html>
